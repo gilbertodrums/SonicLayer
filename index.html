@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SonicLayers — AI Audio Separation</title>
+    <meta name="description"
+        content="Separate any song into 6 stems using state-of-the-art deep learning. Isolate vocals, drums, bass, guitar, piano and more.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="app-header">
+        <div class="logo">
+            <div class="logo-mark">S</div>
+            <span>SonicLayers</span>
+        </div>
+        <div class="header-actions">
+            <span class="engine-badge">HTDemucs 6s · Fine-Tuned</span>
+            <button class="btn-icon" id="btn-info" title="Info">
+                <i class='bx bx-info-circle'></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Upload Zone -->
+    <section class="upload-zone" id="upload-zone">
+        <div class="upload-content">
+            <div class="upload-icon">
+                <i class='bx bx-cloud-upload'></i>
+            </div>
+            <h2>Drop your track here</h2>
+            <p>or click to browse · MP3, WAV, FLAC, OGG, M4A</p>
+            <input type="file" id="file-input" accept="audio/*" hidden>
+        </div>
+    </section>
+
+    <!-- AI Processing Screen -->
+    <section class="processing-screen" id="processing-screen" style="display:none">
+        <div class="processing-content">
+            <div class="processing-spinner">
+                <div class="spinner-ring"></div>
+                <i class='bx bxs-brain'></i>
+            </div>
+            <h2>Separating with AI</h2>
+            <p id="processing-step">Analyzing audio structure...</p>
+            <div class="processing-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="ai-progress-fill"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Studio -->
+    <main class="studio" id="studio" style="display:none">
+
+        <!-- Now Playing -->
+        <div class="now-playing">
+            <div class="track-info">
+                <div class="track-icon"><i class='bx bxs-music'></i></div>
+                <div>
+                    <h3 id="track-name">Track Name</h3>
+                    <span id="track-details">Loading...</span>
+                </div>
+            </div>
+            <button class="btn-outline" id="btn-new-file">
+                <i class='bx bx-upload'></i> New Track
+            </button>
+        </div>
+
+        <!-- Waveform -->
+        <div class="visualizer-section">
+            <div class="waveform-container" id="waveform-container">
+                <canvas id="waveform-canvas"></canvas>
+                <div class="playhead" id="playhead"></div>
+            </div>
+        </div>
+
+        <!-- Spectrum Analyzer -->
+        <div class="spectrum-section">
+            <canvas id="spectrum-canvas"></canvas>
+        </div>
+
+        <!-- Transport Controls -->
+        <div class="transport">
+            <div class="transport-left">
+                <span class="time-display" id="current-time">0:00</span>
+                <input type="range" class="seek-bar" id="seek-bar" min="0" max="1000" value="0">
+                <span class="time-display" id="total-time">0:00</span>
+            </div>
+            <div class="transport-center">
+                <button class="btn-transport" id="btn-skip-back" title="Back 5s">
+                    <i class='bx bx-skip-previous'></i>
+                </button>
+                <button class="btn-play" id="btn-play">
+                    <i class='bx bx-play'></i>
+                </button>
+                <button class="btn-transport" id="btn-skip-fwd" title="Forward 5s">
+                    <i class='bx bx-skip-next'></i>
+                </button>
+            </div>
+            <div class="transport-right">
+                <i class='bx bx-volume-full'></i>
+                <input type="range" class="volume-slider" id="master-volume" min="0" max="100" value="80">
+            </div>
+        </div>
+
+        <!-- Master Tools -->
+        <div class="master-tools">
+            <h2 class="section-title">Master</h2>
+            <div class="tools-grid">
+                <div class="tool-card">
+                    <label>Speed</label>
+                    <input type="range" class="tool-slider" id="playback-speed" min="50" max="200" value="100">
+                    <span class="tool-value" id="speed-value">1.00×</span>
+                </div>
+                <div class="tool-card">
+                    <label>Pitch</label>
+                    <input type="range" class="tool-slider" id="playback-pitch" min="-12" max="12" value="0">
+                    <span class="tool-value" id="pitch-value">0 st</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stem Mixer — 6 Stems -->
+        <div class="stem-mixer">
+            <h2 class="section-title">Stems</h2>
+            <div class="stems-grid">
+
+                <!-- Vocals -->
+                <div class="stem-card" data-stem="vocals">
+                    <div class="stem-header vocals">
+                        <i class='bx bxs-microphone'></i>
+                        <span>Vocals</span>
+                    </div>
+                    <div class="stem-body">
+                        <div class="level-meter">
+                            <div class="level-fill" id="level-vocals"></div>
+                        </div>
+                        <div class="stem-slider-group">
+                            <input type="range" class="stem-slider" id="gain-vocals" min="0" max="150" value="100"
+                                orient="vertical">
+                            <span class="slider-value" id="val-vocals">100%</span>
+                        </div>
+                        <div class="stem-actions">
+                            <button class="stem-btn mute-btn" data-stem="vocals" title="Mute"><i
+                                    class='bx bx-volume-full'></i></button>
+                            <button class="stem-btn solo-btn" data-stem="vocals" title="Solo">S</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Drums -->
+                <div class="stem-card" data-stem="drums">
+                    <div class="stem-header drums">
+                        <i class='bx bxs-drum'></i>
+                        <span>Drums</span>
+                    </div>
+                    <div class="stem-body">
+                        <div class="level-meter">
+                            <div class="level-fill" id="level-drums"></div>
+                        </div>
+                        <div class="stem-slider-group">
+                            <input type="range" class="stem-slider" id="gain-drums" min="0" max="150" value="100"
+                                orient="vertical">
+                            <span class="slider-value" id="val-drums">100%</span>
+                        </div>
+                        <div class="stem-actions">
+                            <button class="stem-btn mute-btn" data-stem="drums" title="Mute"><i
+                                    class='bx bx-volume-full'></i></button>
+                            <button class="stem-btn solo-btn" data-stem="drums" title="Solo">S</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bass -->
+                <div class="stem-card" data-stem="bass">
+                    <div class="stem-header bass">
+                        <i class='bx bxs-analyse'></i>
+                        <span>Bass</span>
+                    </div>
+                    <div class="stem-body">
+                        <div class="level-meter">
+                            <div class="level-fill" id="level-bass"></div>
+                        </div>
+                        <div class="stem-slider-group">
+                            <input type="range" class="stem-slider" id="gain-bass" min="0" max="150" value="100"
+                                orient="vertical">
+                            <span class="slider-value" id="val-bass">100%</span>
+                        </div>
+                        <div class="stem-actions">
+                            <button class="stem-btn mute-btn" data-stem="bass" title="Mute"><i
+                                    class='bx bx-volume-full'></i></button>
+                            <button class="stem-btn solo-btn" data-stem="bass" title="Solo">S</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Guitar -->
+                <div class="stem-card" data-stem="guitar">
+                    <div class="stem-header guitar">
+                        <i class='bx bxs-guitar-amp'></i>
+                        <span>Guitar</span>
+                    </div>
+                    <div class="stem-body">
+                        <div class="level-meter">
+                            <div class="level-fill" id="level-guitar"></div>
+                        </div>
+                        <div class="stem-slider-group">
+                            <input type="range" class="stem-slider" id="gain-guitar" min="0" max="150" value="100"
+                                orient="vertical">
+                            <span class="slider-value" id="val-guitar">100%</span>
+                        </div>
+                        <div class="stem-actions">
+                            <button class="stem-btn mute-btn" data-stem="guitar" title="Mute"><i
+                                    class='bx bx-volume-full'></i></button>
+                            <button class="stem-btn solo-btn" data-stem="guitar" title="Solo">S</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Piano -->
+                <div class="stem-card" data-stem="piano">
+                    <div class="stem-header piano">
+                        <i class='bx bxs-piano'></i>
+                        <span>Piano</span>
+                    </div>
+                    <div class="stem-body">
+                        <div class="level-meter">
+                            <div class="level-fill" id="level-piano"></div>
+                        </div>
+                        <div class="stem-slider-group">
+                            <input type="range" class="stem-slider" id="gain-piano" min="0" max="150" value="100"
+                                orient="vertical">
+                            <span class="slider-value" id="val-piano">100%</span>
+                        </div>
+                        <div class="stem-actions">
+                            <button class="stem-btn mute-btn" data-stem="piano" title="Mute"><i
+                                    class='bx bx-volume-full'></i></button>
+                            <button class="stem-btn solo-btn" data-stem="piano" title="Solo">S</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Other -->
+                <div class="stem-card" data-stem="other">
+                    <div class="stem-header other">
+                        <i class='bx bxs-layer'></i>
+                        <span>Other</span>
+                    </div>
+                    <div class="stem-body">
+                        <div class="level-meter">
+                            <div class="level-fill" id="level-other"></div>
+                        </div>
+                        <div class="stem-slider-group">
+                            <input type="range" class="stem-slider" id="gain-other" min="0" max="150" value="100"
+                                orient="vertical">
+                            <span class="slider-value" id="val-other">100%</span>
+                        </div>
+                        <div class="stem-actions">
+                            <button class="stem-btn mute-btn" data-stem="other" title="Mute"><i
+                                    class='bx bx-volume-full'></i></button>
+                            <button class="stem-btn solo-btn" data-stem="other" title="Solo">S</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Export Section -->
+        <div class="export-section">
+            <button class="btn-export" id="btn-export">
+                <i class='bx bx-download'></i> Export Mix (WAV)
+            </button>
+            <div class="export-progress" id="export-progress" style="display:none">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <span id="export-status">Rendering...</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Info Modal -->
+    <div class="modal-overlay" id="modal-overlay" style="display:none">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>About SonicLayers</h3>
+                <button class="btn-icon" id="modal-close"><i class='bx bx-x'></i></button>
+            </div>
+            <div class="modal-body">
+                <p>Powered by Meta's <strong>HTDemucs 6-Source</strong> deep learning model —
+                    the same architecture behind professional tools like Moises.ai.</p>
+                <h4>6-Stem Separation</h4>
+                <ul>
+                    <li><strong>Vocals</strong> — Lead and backing vocals</li>
+                    <li><strong>Drums</strong> — Full drum kit and percussion</li>
+                    <li><strong>Bass</strong> — Bass guitar and low-frequency instruments</li>
+                    <li><strong>Guitar</strong> — Electric and acoustic guitar</li>
+                    <li><strong>Piano</strong> — Piano, keys, and synth pads</li>
+                    <li><strong>Other</strong> — Everything else (strings, horns, FX)</li>
+                </ul>
+                <p class="info-note">For best results, use high-quality stereo audio files (WAV or FLAC).</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

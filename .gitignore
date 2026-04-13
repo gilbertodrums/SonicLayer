@@ -1,0 +1,10 @@
+__pycache__/
+temp/
+separated/
+*.wav
+*.ogg
+*.mp3
+*.flac
+*.m4a
+.vscode/
+.agents/

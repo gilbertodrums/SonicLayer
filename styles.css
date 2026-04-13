@@ -1,0 +1,1319 @@
+/* ========================================================
+   STEM STUDIO — Industrial Studio Hardware Aesthetic
+   Matte Charcoal · Amber/Copper · Instrument Sans · DM Mono
+   Inspired by analog mixing consoles & hardware synths
+   ======================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap');
+
+:root {
+    /* ── Core Palette: Matte industrial dark ── */
+    --bg: #151517;
+    --bg-surface: #1c1c1f;
+    --bg-card: #222226;
+    --bg-elevated: #2a2a2f;
+    --bg-recessed: #111113;
+    --border: rgba(255, 255, 255, 0.06);
+    --border-hover: rgba(255, 255, 255, 0.12);
+    --border-active: rgba(218, 165, 90, 0.4);
+
+    /* ── Text: Warm off-white ── */
+    --text: #e8e4dd;
+    --text-secondary: #9e9a92;
+    --text-muted: #636059;
+
+    /* ── Accents: Warm amber/copper hardware ── */
+    --accent: #D4943A;
+    --accent-hover: #E0A54D;
+    --accent-dim: rgba(212, 148, 58, 0.12);
+    --accent-glow: rgba(212, 148, 58, 0.25);
+    --copper: #C17B4A;
+    --warm-white: #F5F0E8;
+
+    /* ── Stem Palette: Rich, saturated hardware LED colors ── */
+    --vocals: #E8785E;
+    --drums: #D4943A;
+    --bass: #5BA8C8;
+    --guitar: #C75D5D;
+    --piano: #8B7EC8;
+    --other: #5DAA7C;
+    --danger: #C75050;
+
+    /* ── Typography: Distinctive, NOT Inter/Roboto ── */
+    --font: 'Instrument Sans', 'Avenir Next', 'Segoe UI', sans-serif;
+    --mono: 'DM Mono', 'Fira Code', monospace;
+
+    /* ── Shape: Tighter, more industrial ── */
+    --radius: 10px;
+    --radius-sm: 5px;
+    --radius-btn: 6px;
+
+    /* ── Shadows: Dramatic, inset/recessed feel ── */
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.6);
+    --shadow-inset: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+    --shadow-glow: 0 0 20px rgba(212, 148, 58, 0.15);
+}
+
+/* ── Reset ── */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 14px;
+}
+
+body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* Subtle noise texture overlay */
+    background-image:
+        radial-gradient(ellipse at 20% 50%, rgba(212, 148, 58, 0.03) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, rgba(139, 126, 200, 0.02) 0%, transparent 50%);
+}
+
+/* ── Noise grain overlay ── */
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+}
+
+/* ── Staggered load animation ── */
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes pulseGlow {
+
+    0%,
+    100% {
+        box-shadow: 0 0 12px rgba(212, 148, 58, 0.15);
+    }
+
+    50% {
+        box-shadow: 0 0 24px rgba(212, 148, 58, 0.3);
+    }
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes breathe {
+
+    0%,
+    100% {
+        opacity: 0.5;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+/* ========== HEADER — Brushed Steel Bar ========== */
+.app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    height: 54px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #1e1e21 0%, var(--bg-surface) 100%);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    animation: fadeIn 0.4s ease;
+}
+
+.app-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent-dim), transparent);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.logo-mark {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(145deg, var(--accent), var(--copper));
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #111;
+    box-shadow:
+        0 2px 8px rgba(212, 148, 58, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    position: relative;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.engine-badge {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-weight: 400;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-recessed);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.btn-icon {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 17px;
+    padding: 6px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-btn);
+    transition: all 0.2s ease;
+}
+
+.btn-icon:hover {
+    color: var(--accent);
+    border-color: var(--border);
+    background: var(--accent-dim);
+}
+
+/* ========== UPLOAD ZONE — The Stage ========== */
+.upload-zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 54px);
+    padding: 40px;
+    background:
+        radial-gradient(ellipse at 50% 40%, rgba(212, 148, 58, 0.06) 0%, transparent 55%),
+        radial-gradient(ellipse at 30% 70%, rgba(93, 170, 124, 0.03) 0%, transparent 50%);
+    animation: fadeIn 0.6s ease;
+}
+
+.upload-content {
+    text-align: center;
+    cursor: pointer;
+    padding: 72px 52px;
+    border: 1.5px dashed rgba(212, 148, 58, 0.2);
+    border-radius: var(--radius);
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    max-width: 480px;
+    width: 100%;
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-inset);
+    position: relative;
+    overflow: hidden;
+}
+
+/* Brushed metal sheen on hover */
+.upload-content::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(45deg,
+            transparent 30%,
+            rgba(212, 148, 58, 0.04) 50%,
+            transparent 70%);
+    transform: rotate(0deg);
+    transition: transform 0.8s ease;
+    pointer-events: none;
+}
+
+.upload-content:hover::before {
+    transform: rotate(180deg);
+}
+
+.upload-content:hover {
+    border-color: var(--accent);
+    background: var(--bg-card);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-glow), var(--shadow-lg);
+}
+
+.upload-zone.drag-over .upload-content {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    box-shadow: var(--shadow-glow);
+}
+
+.upload-icon {
+    font-size: 48px;
+    color: var(--accent);
+    margin-bottom: 20px;
+    opacity: 0.6;
+    transition: all 0.4s ease;
+    filter: drop-shadow(0 0 8px rgba(212, 148, 58, 0.2));
+}
+
+.upload-content:hover .upload-icon {
+    opacity: 1;
+    transform: scale(1.08);
+}
+
+.upload-content h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: 0.01em;
+    color: var(--warm-white);
+}
+
+.upload-content p {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 400;
+    font-family: var(--mono);
+    letter-spacing: 0.03em;
+}
+
+/* ========== PROCESSING SCREEN — Neural Engine ========== */
+.processing-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 54px);
+    padding: 40px;
+    animation: fadeIn 0.5s ease;
+}
+
+.processing-content {
+    text-align: center;
+    max-width: 400px;
+}
+
+.processing-spinner {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 28px;
+}
+
+.spinner-ring {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.05);
+    border-top-color: var(--accent);
+    border-right-color: var(--copper);
+    animation: spin 1s linear infinite;
+    position: absolute;
+    box-shadow: 0 0 16px rgba(212, 148, 58, 0.15);
+}
+
+.processing-spinner i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 24px;
+    color: var(--accent);
+    animation: breathe 2s ease-in-out infinite;
+}
+
+.processing-content h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 0.02em;
+    color: var(--warm-white);
+}
+
+.processing-content p {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-family: var(--mono);
+    margin-bottom: 28px;
+    letter-spacing: 0.03em;
+}
+
+.processing-progress {
+    width: 100%;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 3px;
+    background: var(--bg-recessed);
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: var(--shadow-inset);
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--copper), var(--accent), var(--accent-hover));
+    border-radius: 3px;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 12px rgba(212, 148, 58, 0.3);
+}
+
+/* ========== STUDIO LAYOUT — Console Surface ========== */
+.studio {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 22px 24px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    animation: slideUp 0.5s ease;
+}
+
+/* ========== NOW PLAYING — Channel Strip Header ========== */
+.now-playing {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    background: var(--bg-surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    animation: slideUp 0.4s ease both;
+    animation-delay: 0.05s;
+}
+
+.track-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.track-icon {
+    width: 38px;
+    height: 38px;
+    background: var(--accent-dim);
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    font-size: 16px;
+    box-shadow: var(--shadow-inset);
+    border: 1px solid rgba(212, 148, 58, 0.15);
+}
+
+.track-info h3 {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--warm-white);
+}
+
+.track-info span {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    letter-spacing: 0.04em;
+}
+
+.btn-outline {
+    background: var(--bg-recessed);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 8px 14px;
+    border-radius: var(--radius-btn);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--font);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.25s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.btn-outline:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+    box-shadow: 0 0 12px rgba(212, 148, 58, 0.1);
+}
+
+/* ========== WAVEFORM / SPECTRUM — Oscilloscope Panels ========== */
+.visualizer-section,
+.spectrum-section {
+    background: var(--bg-recessed);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: var(--shadow-inset), var(--shadow-sm);
+    animation: slideUp 0.4s ease both;
+    animation-delay: 0.1s;
+    position: relative;
+}
+
+/* Scanline effect for oscilloscope feel */
+.visualizer-section::after,
+.spectrum-section::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(0deg,
+            transparent,
+            transparent 2px,
+            rgba(0, 0, 0, 0.03) 2px,
+            rgba(0, 0, 0, 0.03) 4px);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.waveform-container {
+    position: relative;
+    height: 96px;
+    cursor: pointer;
+}
+
+#waveform-canvas {
+    width: 100%;
+    height: 100%;
+}
+
+.playhead {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2px;
+    height: 100%;
+    background: var(--accent);
+    pointer-events: none;
+    box-shadow: 0 0 10px rgba(212, 148, 58, 0.5);
+    z-index: 2;
+}
+
+.spectrum-section {
+    height: 72px;
+    animation-delay: 0.15s;
+}
+
+#spectrum-canvas {
+    width: 100%;
+    height: 100%;
+}
+
+/* ========== TRANSPORT — Console Transport Bar ========== */
+.transport {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 18px;
+    background: var(--bg-surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    animation: slideUp 0.4s ease both;
+    animation-delay: 0.2s;
+}
+
+.transport-left {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.time-display {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    min-width: 34px;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 8px rgba(212, 148, 58, 0.2);
+}
+
+/* ── Slider Tracks — Recessed slot style ── */
+.seek-bar,
+.volume-slider,
+.tool-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: var(--bg-recessed);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+    transition: background 0.2s;
+}
+
+.seek-bar {
+    flex: 1;
+}
+
+.volume-slider {
+    width: 80px;
+}
+
+.tool-slider {
+    width: 100%;
+}
+
+.seek-bar::-webkit-slider-thumb,
+.volume-slider::-webkit-slider-thumb,
+.tool-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #ede6d6, #ccc5b5);
+    cursor: pointer;
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    box-shadow:
+        0 1px 4px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transition: all 0.15s ease;
+}
+
+.seek-bar::-webkit-slider-thumb:hover,
+.volume-slider::-webkit-slider-thumb:hover,
+.tool-slider::-webkit-slider-thumb:hover {
+    background: linear-gradient(145deg, #f5f0e8, #dad3c5);
+    transform: scale(1.15);
+    box-shadow:
+        0 2px 8px rgba(0, 0, 0, 0.5),
+        0 0 12px rgba(212, 148, 58, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Firefox slider thumb */
+.seek-bar::-moz-range-thumb,
+.volume-slider::-moz-range-thumb,
+.tool-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #ede6d6, #ccc5b5);
+    cursor: pointer;
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.transport-center {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.btn-transport {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px;
+    display: grid;
+    place-items: center;
+    transition: all 0.2s ease;
+    border-radius: var(--radius-btn);
+}
+
+.btn-transport:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--border);
+}
+
+/* ── Play button — Amber backlit hardware button ── */
+.btn-play {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, var(--accent), var(--copper));
+    border: none;
+    color: #111;
+    font-size: 20px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: all 0.2s ease;
+    box-shadow:
+        0 3px 14px rgba(212, 148, 58, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.btn-play:hover {
+    background: linear-gradient(145deg, var(--accent-hover), var(--accent));
+    transform: scale(1.06);
+    box-shadow:
+        0 4px 20px rgba(212, 148, 58, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn-play:active {
+    transform: scale(0.95);
+    box-shadow: 0 1px 6px rgba(212, 148, 58, 0.3);
+}
+
+.transport-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 15px;
+}
+
+/* ========== SECTION TITLES — Engraved Labels ========== */
+.section-title {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+}
+
+/* ========== MASTER TOOLS — Rack Units ========== */
+.master-tools {
+    animation: slideUp 0.4s ease both;
+    animation-delay: 0.25s;
+}
+
+.tools-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.tool-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: all 0.25s ease;
+    box-shadow: var(--shadow-sm);
+}
+
+.tool-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-md);
+}
+
+.tool-card label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-family: var(--font);
+}
+
+.tool-value {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    text-shadow: 0 0 6px rgba(212, 148, 58, 0.15);
+}
+
+/* ========== STEMS GRID — Channel Strip Layout ========== */
+.stem-mixer {
+    animation: slideUp 0.4s ease both;
+    animation-delay: 0.3s;
+}
+
+.stems-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+}
+
+@media (max-width: 900px) {
+    .stems-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 500px) {
+    .stems-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* ========== STEM CARDS — Individual Channel Strips ========== */
+.stem-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+    position: relative;
+}
+
+.stem-card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.stem-card.muted {
+    opacity: 0.3;
+    filter: grayscale(0.5);
+}
+
+.stem-card.solo {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 20px rgba(212, 148, 58, 0.15);
+}
+
+/* ── Stem color indicators — top accent LED strip ── */
+.stem-card[data-stem="vocals"] {
+    border-top: 3px solid var(--vocals);
+}
+
+.stem-card[data-stem="drums"] {
+    border-top: 3px solid var(--drums);
+}
+
+.stem-card[data-stem="bass"] {
+    border-top: 3px solid var(--bass);
+}
+
+.stem-card[data-stem="guitar"] {
+    border-top: 3px solid var(--guitar);
+}
+
+.stem-card[data-stem="piano"] {
+    border-top: 3px solid var(--piano);
+}
+
+.stem-card[data-stem="other"] {
+    border-top: 3px solid var(--other);
+}
+
+/* Glow on hover matching stem color */
+.stem-card[data-stem="vocals"]:hover {
+    box-shadow: 0 4px 20px rgba(232, 120, 94, 0.12);
+}
+
+.stem-card[data-stem="drums"]:hover {
+    box-shadow: 0 4px 20px rgba(212, 148, 58, 0.12);
+}
+
+.stem-card[data-stem="bass"]:hover {
+    box-shadow: 0 4px 20px rgba(91, 168, 200, 0.12);
+}
+
+.stem-card[data-stem="guitar"]:hover {
+    box-shadow: 0 4px 20px rgba(199, 93, 93, 0.12);
+}
+
+.stem-card[data-stem="piano"]:hover {
+    box-shadow: 0 4px 20px rgba(139, 126, 200, 0.12);
+}
+
+.stem-card[data-stem="other"]:hover {
+    box-shadow: 0 4px 20px rgba(93, 170, 124, 0.12);
+}
+
+.stem-header {
+    padding: 12px 12px 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.stem-header.vocals {
+    color: var(--vocals);
+}
+
+.stem-header.drums {
+    color: var(--drums);
+}
+
+.stem-header.bass {
+    color: var(--bass);
+}
+
+.stem-header.guitar {
+    color: var(--guitar);
+}
+
+.stem-header.piano {
+    color: var(--piano);
+}
+
+.stem-header.other {
+    color: var(--other);
+}
+
+.stem-header i {
+    font-size: 14px;
+}
+
+.stem-body {
+    padding: 8px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ── Level meter — LED bar ── */
+.level-meter {
+    width: 100%;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--bg-recessed);
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.level-fill {
+    height: 100%;
+    width: 0;
+    border-radius: 2px;
+    transition: width 0.05s;
+}
+
+[data-stem="vocals"] .level-fill {
+    background: var(--vocals);
+    box-shadow: 0 0 6px rgba(232, 120, 94, 0.3);
+}
+
+[data-stem="drums"] .level-fill {
+    background: var(--drums);
+    box-shadow: 0 0 6px rgba(212, 148, 58, 0.3);
+}
+
+[data-stem="bass"] .level-fill {
+    background: var(--bass);
+    box-shadow: 0 0 6px rgba(91, 168, 200, 0.3);
+}
+
+[data-stem="guitar"] .level-fill {
+    background: var(--guitar);
+    box-shadow: 0 0 6px rgba(199, 93, 93, 0.3);
+}
+
+[data-stem="piano"] .level-fill {
+    background: var(--piano);
+    box-shadow: 0 0 6px rgba(139, 126, 200, 0.3);
+}
+
+[data-stem="other"] .level-fill {
+    background: var(--other);
+    box-shadow: 0 0 6px rgba(93, 170, 124, 0.3);
+}
+
+/* ── Vertical fader — Console channel fader ── */
+.stem-slider-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100px;
+}
+
+.stem-slider {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    -webkit-appearance: slider-vertical;
+    appearance: slider-vertical;
+    width: 4px;
+    height: 80px;
+    background: var(--bg-recessed);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.stem-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 10px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #ddd8cc 0%, #b5b0a3 100%);
+    cursor: pointer;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    box-shadow:
+        0 1px 4px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.stem-slider::-webkit-slider-thumb:hover {
+    background: linear-gradient(180deg, #f0ebe3 0%, #c5c0b5 100%);
+    box-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.5),
+        0 0 10px rgba(212, 148, 58, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.stem-slider::-moz-range-thumb {
+    width: 16px;
+    height: 10px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #ddd8cc 0%, #b5b0a3 100%);
+    cursor: pointer;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+}
+
+.slider-value {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+}
+
+/* ── Mute / Solo — Hardware toggle buttons ── */
+.stem-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.stem-btn {
+    width: 30px;
+    height: 26px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-recessed);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-family: var(--font);
+    font-weight: 700;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: all 0.2s ease;
+    box-shadow: var(--shadow-inset);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.stem-btn:hover {
+    border-color: var(--border-hover);
+    color: var(--text);
+    background: var(--bg-elevated);
+}
+
+.mute-btn.active {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+    box-shadow: 0 0 10px rgba(199, 80, 80, 0.3);
+}
+
+.solo-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #111;
+    box-shadow: 0 0 10px rgba(212, 148, 58, 0.3);
+}
+
+.mute-btn i {
+    font-size: 13px;
+}
+
+/* ========== EXPORT — Master Output ========== */
+.export-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding-top: 6px;
+    animation: slideUp 0.4s ease both;
+    animation-delay: 0.35s;
+}
+
+.btn-export {
+    background: linear-gradient(145deg, var(--accent), var(--copper));
+    border: none;
+    color: #111;
+    padding: 12px 28px;
+    border-radius: var(--radius-btn);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.25s ease;
+    box-shadow:
+        0 3px 14px rgba(212, 148, 58, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.btn-export:hover {
+    background: linear-gradient(145deg, var(--accent-hover), var(--accent));
+    transform: translateY(-2px);
+    box-shadow:
+        0 6px 24px rgba(212, 148, 58, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.btn-export:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(212, 148, 58, 0.3);
+}
+
+.export-progress {
+    width: 100%;
+    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.export-progress span {
+    font-size: 10px;
+    color: var(--accent);
+    font-family: var(--mono);
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 6px rgba(212, 148, 58, 0.15);
+}
+
+/* ========== MODAL — Control Room Info ========== */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(10, 10, 12, 0.85);
+    backdrop-filter: blur(12px);
+    display: grid;
+    place-items: center;
+    z-index: 200;
+    animation: fadeIn 0.2s ease;
+}
+
+.modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hover);
+    border-radius: var(--radius);
+    max-width: 420px;
+    width: 90%;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg), 0 0 60px rgba(0, 0, 0, 0.4);
+    animation: slideUp 0.3s ease;
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-surface);
+}
+
+.modal-header h3 {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--warm-white);
+}
+
+.modal-body {
+    padding: 20px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+}
+
+.modal-body h4 {
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin: 16px 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.modal-body h4::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+.modal-body ul {
+    list-style: none;
+    padding: 0;
+}
+
+.modal-body li {
+    padding: 4px 0;
+    padding-left: 16px;
+    position: relative;
+    font-size: 12px;
+}
+
+.modal-body li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-size: 10px;
+    top: 5px;
+}
+
+.info-note {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: var(--bg-recessed);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    letter-spacing: 0.02em;
+}
+
+/* ========== SCROLLBAR — Minimal ========== */
+::-webkit-scrollbar {
+    width: 5px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--bg-elevated);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(212, 148, 58, 0.3);
+}
+
+/* ========== SELECTION ========== */
+::selection {
+    background: var(--accent);
+    color: #111;
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 768px) {
+    .studio {
+        padding: 16px;
+        gap: 12px;
+    }
+
+    .tools-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .transport {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .transport-left {
+        order: 3;
+        width: 100%;
+    }
+
+    .transport-center {
+        order: 1;
+    }
+
+    .transport-right {
+        order: 2;
+        margin-left: auto;
+    }
+
+    .app-header {
+        padding: 0 16px;
+    }
+
+    .now-playing {
+        flex-direction: column;
+        gap: 12px;
+        text-align: center;
+    }
+}
