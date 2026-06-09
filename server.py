@@ -1,17 +1,22 @@
 import os
 import sys
 import re
+import json
 import shutil
 import subprocess
 import uuid
 import asyncio
 import threading
+import logging
 from fastapi import FastAPI, UploadFile, File
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.responses import StreamingResponse
 from pathlib import Path
+from audio_enhancer import enhance_all_stems
+
+logger = logging.getLogger("SonicLayers")
 
 app = FastAPI(title="SonicLayers — HTDemucs 6s SOTA Backend")
 
@@ -37,7 +42,8 @@ jobs = {}  # job_id -> { "status": "uploading"|"processing"|"done"|"error", "pro
 async def upload_audio(file: UploadFile = File(...)):
     """Upload audio file and start processing in background. Returns job_id immediately."""
     job_id = str(uuid.uuid4())
-    upload_path = TEMP_DIR / f"{job_id}_{file.filename}"
+    ext = Path(file.filename).suffix if file.filename else ".wav"
+    upload_path = TEMP_DIR / f"{job_id}{ext}"
 
     with open(upload_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
@@ -77,6 +83,9 @@ def run_demucs(job_id: str, upload_path: Path):
         sys.executable, "-m", "demucs.separate",
         "--out", str(OUT_DIR),
         "-n", "htdemucs_6s",
+        "--shifts", "2",
+        "--float32",
+        "--clip-mode", "rescale",
         str(upload_path)
     ]
 
@@ -116,9 +125,8 @@ def run_demucs(job_id: str, upload_path: Path):
         process.wait()
 
         if process.returncode != 0:
-            remaining = process.stderr.read() if process.stderr else ""
             jobs[job_id]["status"] = "error"
-            jobs[job_id]["error"] = remaining or "Demucs exited with an error"
+            jobs[job_id]["error"] = buffer.strip() or "Demucs exited with an error"
             return
 
         # Move output to job_id folder
@@ -127,7 +135,27 @@ def run_demucs(job_id: str, upload_path: Path):
 
         target_dir = OUT_DIR / job_id
         if model_out_dir.exists():
-            model_out_dir.rename(target_dir)
+            # ── Audio Enhancement Pipeline ──────────────────────
+            # Phase 1: Spectral Gate (noisereduce) — remove noise & bleed
+            # Phase 2: Channel Strip (pedalboard) — EQ, compression, limiting
+            jobs[job_id]["step"] = "Enhancing audio quality..."
+            jobs[job_id]["progress"] = 96
+            logger.info(f"Starting audio enhancement for job {job_id}")
+
+            def _enhancement_progress(stem_name, index, total):
+                pct = 96 + int((index / total) * 3)  # 96% -> 99%
+                jobs[job_id]["progress"] = pct
+                jobs[job_id]["step"] = f"Enhancing {stem_name}... ({index+1}/{total})"
+
+            try:
+                enhance_all_stems(model_out_dir, progress_callback=_enhancement_progress)
+                logger.info(f"Audio enhancement complete for job {job_id}")
+            except Exception as e:
+                logger.error(f"Enhancement error (non-fatal): {e}")
+                # Non-fatal: serve unenhanced stems if enhancement fails
+            # ────────────────────────────────────────────────────
+
+            shutil.move(str(model_out_dir), str(target_dir))
             jobs[job_id]["status"] = "done"
             jobs[job_id]["progress"] = 100
             jobs[job_id]["step"] = "Complete!"
@@ -156,14 +184,13 @@ async def progress_stream(job_id: str):
         while True:
             job = jobs.get(job_id)
             if not job:
-                yield f"data: {{\"{chr(34)}error{chr(34)}\": \"Job disappeared\"}}\n\n"
+                yield f"data: {json.dumps({'error': 'Job disappeared'})}\n\n"
                 break
 
             # Only send updates when something changed
             if job["progress"] != last_progress or job["step"] != last_step:
                 last_progress = job["progress"]
                 last_step = job["step"]
-                import json
                 payload = json.dumps({
                     "status": job["status"],
                     "progress": job["progress"],
@@ -174,7 +201,6 @@ async def progress_stream(job_id: str):
 
             if job["status"] == "done":
                 # Send final done event
-                import json
                 payload = json.dumps({
                     "status": "done",
                     "progress": 100,
@@ -192,7 +218,6 @@ async def progress_stream(job_id: str):
                 break
 
             if job["status"] == "error":
-                import json
                 payload = json.dumps({
                     "status": "error",
                     "error": job["error"],

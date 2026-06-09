@@ -8,3 +8,4 @@ separated/
 *.m4a
 .vscode/
 .agents/
+.claude/

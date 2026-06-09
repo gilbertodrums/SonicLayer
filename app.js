@@ -17,6 +17,7 @@
     const btnSkipBack = document.getElementById('btn-skip-back');
     const btnSkipFwd = document.getElementById('btn-skip-fwd');
     const seekBar = document.getElementById('seek-bar');
+    const masterVolumeSlider = document.getElementById('master-volume');
     const currentTimeEl = document.getElementById('current-time');
     const totalTimeEl = document.getElementById('total-time');
     const waveformCanvas = document.getElementById('waveform-canvas');
@@ -101,7 +102,29 @@
         const processingScreen = document.getElementById('processing-screen');
         const aiProgressFill = document.getElementById('ai-progress-fill');
         const processingStep = document.getElementById('processing-step');
-        processingScreen.style.display = 'block';
+        const processingTitle = document.getElementById('processing-title');
+        processingScreen.style.display = 'flex'; // Ensure flex for centering
+
+        const waitingMessages = [
+            "Analyzing musical structure...",
+            "Separating rhythmic layers...",
+            "Extracting the essence of each instrument...",
+            "Fine-tuning vocal frequencies...",
+            "Decomposing the original mix...",
+            "Sculpting each audio track...",
+            "Synchronizing harmonic levels...",
+            "Almost ready for your studio session..."
+        ];
+
+        let msgIndex = 0;
+        const msgInterval = setInterval(() => {
+            if (processingScreen.style.display !== 'none') {
+                msgIndex = (msgIndex + 1) % waitingMessages.length;
+                processingTitle.textContent = waitingMessages[msgIndex];
+            } else {
+                clearInterval(msgInterval);
+            }
+        }, 3500);
 
         trackName.textContent = file.name.replace(/\.[^/.]+$/, '');
 
@@ -111,7 +134,7 @@
             }
 
             aiProgressFill.style.width = '10%';
-            processingStep.textContent = 'Decoding local audio for waveform...';
+            processingStep.textContent = 'Analyzing local audio waveform...';
 
             const arrayBuf = await file.arrayBuffer();
             originalBuffer = await audioCtx.decodeAudioData(arrayBuf.slice(0));
@@ -124,7 +147,7 @@
             drawWaveform();
 
             aiProgressFill.style.width = '15%';
-            processingStep.textContent = 'Uploading audio to SOTA Backend...';
+            processingStep.textContent = 'Uploading track to audio processing engine...';
 
             const wavBuffer = encodeWAV(originalBuffer);
             const wavBlob = new Blob([wavBuffer], { type: 'audio/wav' });
@@ -171,9 +194,10 @@
                         // Live progress update
                         const pct = Math.max(20, Math.min(85, 20 + (data.progress * 0.65)));
                         aiProgressFill.style.width = pct + '%';
-                        let stepText = data.step || 'Processing...';
+                        
+                        let stepText = "Decomposing song... " + data.progress + "%";
                         if (data.eta) {
-                            stepText += ` (ETA: ${data.eta})`;
+                            stepText += ` • About ${data.eta} remaining`;
                         }
                         processingStep.textContent = stepText;
 
@@ -200,7 +224,9 @@
             }));
 
             aiProgressFill.style.width = '100%';
-            processingStep.textContent = '✓ Ready — 6 stems separated with Deep Learning!';
+            processingStep.textContent = '✓ Done! 6 stems have been separated professionally.';
+            clearInterval(msgInterval);
+            processingTitle.textContent = "Processing complete";
 
             buildAudioGraph();
             resetStems();
@@ -264,6 +290,8 @@
     function buildAudioGraph() {
         if (masterGain) masterGain.disconnect();
         masterGain = audioCtx.createGain();
+        masterGain.gain.value = masterVolumeSlider ? masterVolumeSlider.value / 100 : 0.8;
+        
         masterAnalyser = audioCtx.createAnalyser();
         masterAnalyser.fftSize = 2048;
         masterAnalyser.smoothingTimeConstant = 0.8;
@@ -283,28 +311,44 @@
         masterAnalyser.connect(audioCtx.destination);
     }
 
+    // ---- Safe helper: kill all active source nodes without triggering onended side-effects ----
+    let isStopping = false;
+    function killAllSources() {
+        isStopping = true;
+        const stemNames = ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'];
+        stemNames.forEach(name => {
+            if (sourceNodes[name]) {
+                sourceNodes[name].onended = null; // detach BEFORE stopping
+                try { sourceNodes[name].stop(); } catch (e) { }
+                sourceNodes[name].disconnect();
+                sourceNodes[name] = null;
+            }
+        });
+        isStopping = false;
+    }
+
     function connectSources() {
         ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'].forEach(name => {
             if (!stemBuffers[name]) return;
             const src = audioCtx.createBufferSource();
             src.buffer = stemBuffers[name];
-
             src.playbackRate.value = playbackSpeed;
-            if (src.detune) {
-                src.detune.value = playbackPitch * 100;
-            }
-
-            // Each stem routes to its own gain node
+            if (src.detune) src.detune.value = playbackPitch * 100;
             src.connect(gainNodes[name]);
             sourceNodes[name] = src;
 
+            // Only attach the "track ended" handler to one stem (vocals as reference)
             if (name === 'vocals') {
                 src.onended = () => {
-                    if (isPlaying) {
+                    // Only fire if it ended naturally (not because user paused/sought)
+                    if (!isStopping && isPlaying) {
                         isPlaying = false;
                         pauseOffset = 0;
+                        if (animFrameId) cancelAnimationFrame(animFrameId);
                         btnPlay.innerHTML = "<i class='bx bx-play'></i>";
-                        updateSeek();
+                        seekBar.value = 0;
+                        playhead.style.left = '0%';
+                        currentTimeEl.textContent = '0:00';
                     }
                 };
             }
@@ -314,7 +358,6 @@
     // Update gain nodes based on stem state
     function updateStemGains() {
         const anySolo = Object.values(stems).some(s => s.solo);
-
         for (const [name, stem] of Object.entries(stems)) {
             if (!gainNodes[name]) continue;
             let targetVolume;
@@ -323,7 +366,6 @@
             } else {
                 targetVolume = stem.muted ? 0 : stem.level;
             }
-            // Smooth volume transition to prevent clicks
             gainNodes[name].gain.setTargetAtTime(targetVolume, audioCtx.currentTime, 0.05);
         }
     }
@@ -332,12 +374,12 @@
     function startPlayback(offset = 0) {
         if (!originalBuffer) return;
         if (audioCtx.state === 'suspended') audioCtx.resume();
-
+        // Clamp offset to valid range
+        offset = Math.max(0, Math.min(offset, originalBuffer.duration - 0.01));
         connectSources();
         ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'].forEach(name => {
             if (sourceNodes[name]) sourceNodes[name].start(0, offset);
         });
-
         startTime = audioCtx.currentTime - offset;
         isPlaying = true;
         btnPlay.innerHTML = "<i class='bx bx-pause'></i>";
@@ -346,31 +388,30 @@
     }
 
     function stopPlayback() {
-        ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'].forEach(name => {
-            if (sourceNodes[name]) {
-                try { sourceNodes[name].stop(); } catch (e) { }
-            }
-        });
+        const offset = isPlaying ? (audioCtx.currentTime - startTime) : pauseOffset;
+        killAllSources();
         isPlaying = false;
         pauseOffset = 0;
         btnPlay.innerHTML = "<i class='bx bx-play'></i>";
         currentTimeEl.textContent = '0:00';
         seekBar.value = 0;
-        playhead.style.left = '0px';
+        playhead.style.left = '0%';
         if (animFrameId) cancelAnimationFrame(animFrameId);
     }
 
     function togglePlay() {
         if (!originalBuffer) return;
         if (isPlaying) {
+            // PAUSE: capture current position, kill sources, stop animation
             pauseOffset = audioCtx.currentTime - startTime;
-            ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'].forEach(name => {
-                if (sourceNodes[name]) { try { sourceNodes[name].stop(); } catch (e) { } }
-            });
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            killAllSources();
             isPlaying = false;
             btnPlay.innerHTML = "<i class='bx bx-play'></i>";
-            if (animFrameId) cancelAnimationFrame(animFrameId);
+            // Keep seekbar/playhead at paused position
+            updateSeek();
         } else {
+            // RESUME from paused position
             startPlayback(pauseOffset);
         }
     }
@@ -379,44 +420,56 @@
     if (btnStop) btnStop.addEventListener('click', stopPlayback);
     btnSkipBack.addEventListener('click', () => {
         if (!originalBuffer) return;
-        const cur = isPlaying ? audioCtx.currentTime - startTime : pauseOffset;
+        const cur = isPlaying ? (audioCtx.currentTime - startTime) : pauseOffset;
         const newPos = Math.max(0, cur - 5);
-        if (isPlaying) {
-            ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'].forEach(n => { try { sourceNodes[n]?.stop(); } catch (e) { } });
+        const wasPlaying = isPlaying;
+        if (wasPlaying) {
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            killAllSources();
             isPlaying = false;
-            startPlayback(newPos);
-        } else {
-            pauseOffset = newPos;
-            updateSeek();
         }
+        pauseOffset = newPos;
+        updateSeek();
+        if (wasPlaying) startPlayback(newPos);
     });
+
     btnSkipFwd.addEventListener('click', () => {
         if (!originalBuffer) return;
-        const cur = isPlaying ? audioCtx.currentTime - startTime : pauseOffset;
-        const newPos = Math.min(originalBuffer.duration, cur + 5);
-        if (isPlaying) {
-            ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'].forEach(n => { try { sourceNodes[n]?.stop(); } catch (e) { } });
+        const cur = isPlaying ? (audioCtx.currentTime - startTime) : pauseOffset;
+        const newPos = Math.min(originalBuffer.duration - 0.1, cur + 5);
+        const wasPlaying = isPlaying;
+        if (wasPlaying) {
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            killAllSources();
             isPlaying = false;
-            startPlayback(newPos);
-        } else {
-            pauseOffset = newPos;
-            updateSeek();
         }
+        pauseOffset = newPos;
+        updateSeek();
+        if (wasPlaying) startPlayback(newPos);
     });
 
     seekBar.addEventListener('input', () => {
         if (!originalBuffer) return;
         const pos = (seekBar.value / 1000) * originalBuffer.duration;
-        if (isPlaying) {
-            ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'].forEach(n => { try { sourceNodes[n]?.stop(); } catch (e) { } });
+        const wasPlaying = isPlaying;
+        if (wasPlaying) {
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            killAllSources();
             isPlaying = false;
-            startPlayback(pos);
-        } else {
-            pauseOffset = pos;
-            currentTimeEl.textContent = formatTime(pos);
-            playhead.style.left = (seekBar.value / 10) + '%';
         }
+        pauseOffset = pos;
+        currentTimeEl.textContent = formatTime(pos);
+        playhead.style.left = (seekBar.value / 10) + '%';
+        if (wasPlaying) startPlayback(pos);
     });
+
+    if (masterVolumeSlider) {
+        masterVolumeSlider.addEventListener('input', (e) => {
+            if (masterGain) {
+                masterGain.gain.setTargetAtTime(e.target.value / 100, audioCtx.currentTime, 0.05);
+            }
+        });
+    }
 
     waveformContainer.addEventListener('click', (e) => {
         if (!originalBuffer) return;
@@ -424,15 +477,16 @@
         const ratio = (e.clientX - rect.left) / rect.width;
         const pos = ratio * originalBuffer.duration;
         seekBar.value = ratio * 1000;
-        if (isPlaying) {
-            ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'].forEach(n => { try { sourceNodes[n]?.stop(); } catch (e) { } });
+        const wasPlaying = isPlaying;
+        if (wasPlaying) {
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            killAllSources();
             isPlaying = false;
-            startPlayback(pos);
-        } else {
-            pauseOffset = pos;
-            currentTimeEl.textContent = formatTime(pos);
-            playhead.style.left = (ratio * 100) + '%';
         }
+        pauseOffset = pos;
+        currentTimeEl.textContent = formatTime(pos);
+        playhead.style.left = (ratio * 100) + '%';
+        if (wasPlaying) startPlayback(pos);
     });
 
     document.addEventListener('keydown', (e) => {
